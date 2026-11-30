@@ -30,7 +30,7 @@ protected:
 
     template <typename T, typename F>
     void callIf(const F&& f) const {
-        if (auto arg = CCScene::get()->getChildByType<T>(0)) {
+        if (T* arg = CCScene::get()->getChildByType<T>(0)) {
             f(arg);
         }
     }

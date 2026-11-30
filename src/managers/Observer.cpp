@@ -89,8 +89,8 @@ std::string workingTime(int value){
     int seconds = value % 60;
 
     fmt::memory_buffer out;
-
     auto inserter = std::back_inserter(out);
+    
     if (hours > 0) fmt::format_to(inserter, "{}h ", hours);  
     if (minutes > 0) fmt::format_to(inserter, "{}m ", minutes);
     fmt::format_to(inserter, "{}s", seconds);

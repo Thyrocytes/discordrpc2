@@ -81,17 +81,19 @@ Observer::Observer() {
 }
 
 std::string workingTime(int value){
-    if(value < 0) return fmt::format("NA ({})", value);
-    if(value == 0) return "NA";
+    if (value < 0) return fmt::format("NA ({})", value);
+    if (value == 0) return "NA";
 
     int hours = value / 3600;
     int minutes = (value % 3600) / 60;
     int seconds = value % 60;
 
     fmt::memory_buffer out;
-    if (hours > 0) fmt::format_to(std::back_inserter(out), "{}h ", hours);  
-    if (minutes > 0) fmt::format_to(std::back_inserter(out), "{}m ", minutes);
-    fmt::format_to(std::back_inserter(out), "{}s", seconds);
+
+    auto inserter = std::back_inserter(out);
+    if (hours > 0) fmt::format_to(inserter, "{}h ", hours);  
+    if (minutes > 0) fmt::format_to(inserter, "{}m ", minutes);
+    fmt::format_to(inserter, "{}s", seconds);
     
     return fmt::to_string(out);
 }
@@ -246,63 +248,65 @@ void Observer::updateRPC() {
         });
         callIf<PlayLayer>([&options](PlayLayer* layer) {
             auto level = layer->m_level;
+			auto starCount = level->m_stars.value();
+			
+			auto sensitiveMode = Mod::get()->getSettingValue<bool>("private-info");
+            
+			fmt::memory_buffer state;
+			std::string details;
 
-            std::string details = fmt::format(
-                "{} by {}",
-                level->m_levelName,
-                level->m_levelType == GJLevelType::Main ? "RobTopGames" : level->m_creatorName
-            );
-            if (level->m_levelType == GJLevelType::Editor) {
-                details = "Playtesting a created level";
-            }
-
-            std::string bestString;
-            if (level->isPlatformer()) {
-                int sec = round(level->m_bestTime / 1000);
-                bestString = fmt::format("{}s", sec);
-
-                if (level->m_bestTime == 0) {
-                    bestString = "No Best Time";
-                }
-            } else {
-                bestString = fmt::format("{}%", level->m_normalPercent.value());
-            }
-
-            std::string state = (layer->m_isPracticeMode ? "Practicing" : "Playing");
-            if (level->isPlatformer()) {
-                state += " a platformer";
-            }
-
-            bool isDaily = level->m_dailyID.value() != 0;
-            bool isDemon = level->m_demon.value() != 0;
-
-            if (isDaily) {
-                if (isDemon) {
-                    state += " the weekly";
-                }
-                else {
-                    state += " the daily";
-                }
-            }
-
-            if (state == "Playing") {
-                state = "Playing a";
-            }
-
-            state = fmt::format("{} level (best: {})", state, bestString);
-        
-            auto inChampions = champions::inChampionsGame().unwrapOr(false);
-            if (inChampions) {
-                state = "Playing in a Champions game";
-            }
-
-            auto sensitiveMode = Mod::get()->getSettingValue<bool>("private-info");
-            auto starCount = level->m_stars.value();
-
+			auto inserter = std::back_inserter(state);
             if (sensitiveMode && level->m_unlisted) {
-                state = "Playing a level";
-                details = "Unlisted.";
-                starCount = 0;
+				fmt::format_to(inserter, "Playing an unlisted level");
+				starCount = 0;
+            }
+            else if (level->m_levelType == GJLevelType::Editor) {
+            	details = "Playtesting a created level";
+            }
+            else {
+            	details = fmt::format(
+            		"{} by {}", 
+            		level->m_levelName,
+            		level->m_levelType == GJLevelType::Main ? "RobTopGames" : level->m_creatorName
+            	);
+            }
+
+            fmt::format_to(inserter, layer->m_isPracticeMode ? "Practicing " : "Playing ");
+
+			std::string bestString;
+            if (level->isPlatformer()) {
+            	if (level->m_bestTime > 0) {
+            		bestString = fmt::format("{:.3f}s", level->m_bestTime / 1000);
+            	}
+            	else {
+            		bestString = "no best time";
+            	}
+            	fmt::format_to(inserter, "a platformer");
+            }
+            else if (level->m_dailyID != 0) {
+            	if (level->m_dailyID < 100000) {
+            		fmt::format_to(inserter, "the daily");
+            	}
+            	else if (level->m_dailyID < 200000) {
+            		fmt::format_to(inserter, "the weekly");
+            	}
+            	else if (level->m_dailyID < 300000) {
+            		fmt::format_to(inserter, "the event level");
+            	}
+            }
+            else {
+            	fmt::format_to(inserter, "a level");
+            }
+
+			bool inChampions = champions::inChampionsGame().unwrapOr(false);
+			if (inChampions) [[unlikely]] {
+            	fmt::format_to(inserter, "in a Champions game");
+            }
+            else {
+               	if (!level->isPlatformer())
+               		bestString = fmt::format("{}%", level->m_normalPercent);
+
+            	fmt::format_to(inserter, " (best: {})", bestString);
             }
 
             std::vector<RPCButton> buttons({
@@ -314,7 +318,7 @@ void Observer::updateRPC() {
             std::vector<RPCButton> noButtons;
 
             options.copyFrom({
-                .state = state,
+                .state = fmt::to_string(state),
                 .details = details,
                 .buttons = sensitiveMode ? buttons : noButtons,
                 .largeImage = inChampions ? "https://cdn.discordapp.com/icons/1398898354145984612/872e7357735435a48e24d04a557e4467.png?size=480" : "gd-large",

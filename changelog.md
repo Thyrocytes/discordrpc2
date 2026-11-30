@@ -1,5 +1,9 @@
-## v4.1.3
+## v5.1.0
+* Mac support
 
+* Minor improvements
+
+## v5.0.0
 * Update to Geode v6.0.0 and GD 2.2091
 
 ## v4.1.0

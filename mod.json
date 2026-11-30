@@ -1,5 +1,5 @@
 {
-	"geode": "6.0.0",
+	"geode": "6.1.0",
 	"gd": {
 		"win": "2.2091",
 		"android": "2.2091",
@@ -8,7 +8,7 @@
 	},
 	"id": "techstudent10.discord_rich_presence",
 	"name": "Discord Rich Presence",
-	"version": "v5.0.0",
+	"version": "v5.1.0",
 	"developer": "TechStudent10",
 	"description": "Discord Status for Geometry Dash",
 	"settings": {

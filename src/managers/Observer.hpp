@@ -28,8 +28,8 @@ protected:
     // EditorCollabListener ecSocketDisconnectedListener = DispatchFilter<>("alk.editor-collab/socket-disconnected");
     // EditorCollabListener ecSocketAbnormallyDisconnectedListener = DispatchFilter<>("alk.editor-collab/socket-abnormally-disconnected");
 
-    template <typename T, typename F>
-    void callIf(const F&& f) const {
+    template <typename T>
+    void callIf(geode::Function<void()>&& f) const {
         if (T* arg = CCScene::get()->getChildByType<T>(0)) {
             f(arg);
         }
